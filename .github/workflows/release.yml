@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Check manifest version matches the tag
         run: |
@@ -24,7 +26,44 @@ jobs:
             exit 1
           fi
 
-      - name: Create GitHub release
+      - name: Build release body from CHANGELOG.md
+        id: body
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v t="[$tag]" '
+            /^## \[/ { if (index($0, t) > 0) { found=1; next } else if (found) { exit } }
+            found { print }
+          ' CHANGELOG.md > section.md
+          sed -i -e '/./,$!d' section.md
+
+          if [ -s section.md ]; then
+            prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+            {
+              cat section.md
+              echo
+              echo "---"
+              echo "**Full changelog:** https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md"
+              if [ -n "$prev" ]; then
+                echo "**All commits:** https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
+              fi
+            } > body.md
+            echo "found=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=0" >> "$GITHUB_OUTPUT"
+            echo "::warning::No CHANGELOG section for ${tag}; falling back to generated notes"
+          fi
+
+      - name: Create release (curated changelog)
+        if: steps.body.outputs.found == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: body.md
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+
+      - name: Create release (generated notes fallback)
+        if: steps.body.outputs.found != '1'
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
