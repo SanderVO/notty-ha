@@ -341,10 +341,14 @@ class NottyApi:
 
     async def get_pet_memos(self, pet_id: int) -> list[dict]:
         try:
-            payload = await self._request("GET", f"/pet/memos/{pet_id}")
+            payload = await self._request(
+                "GET", f"/pet/memos/{pet_id}?page_index=1&page_size=20"
+            )
         except NottyError:
             return []
         data = payload.get("data")
+        if isinstance(data, dict):
+            return data.get("list") or []
         return data if isinstance(data, list) else []
 
     async def pet_stats(self, pet_id: int) -> dict:
