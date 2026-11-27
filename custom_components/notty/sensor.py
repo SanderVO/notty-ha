@@ -165,8 +165,7 @@ PET_SENSORS = (
      SensorDeviceClass.DURATION, SensorStateClass.MEASUREMENT),
     ("sex", "Sex", None, "mdi:gender-male-female", "sex_name", None, None),
     ("age", "Age", None, "mdi:cake", "age", None, None),
-    ("birthday", "Birthday", None, "mdi:calendar-heart", "birthday",
-     SensorDeviceClass.DATE, None),
+    ("birthday", "Birthday", None, "mdi:calendar-heart", "birthday", None, None),
     ("collar_id", "Collar id", None, "mdi:tag", "collar_id",
      None, None),
 )
@@ -200,6 +199,7 @@ async def async_setup_entry(
                     PetSensor(coordinator, pet_id, key, name, unit, icon, field, device_class, state_class)
                 )
             new.append(PetMemosSensor(coordinator, pet_id))
+            new.append(PetLastVisitSensor(coordinator, pet_id))
             new.append(PetIdSensor(coordinator, pet_id))
         return new
 
@@ -262,8 +262,18 @@ class PetSensor(PetEntity, SensorEntity):
         return self._pet.get(self._field)
 
 
+def _memo_text(memo: dict) -> str | None:
+    for key in ("content", "memo", "text", "note", "memo_content", "title"):
+        value = memo.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 class PetMemosSensor(PetEntity, SensorEntity):
-    _attr_name = "Memos"
+    """Shows the newest memo as text; all of them live in the attributes."""
+
+    _attr_name = "Memo"
     _attr_icon = "mdi:note-text"
 
     def __init__(self, coordinator, pet_id: int) -> None:
@@ -276,11 +286,67 @@ class PetMemosSensor(PetEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return len(self._memos)
+        for memo in self._memos:
+            text = _memo_text(memo)
+            if text:
+                return text
+        return None
 
     @property
     def extra_state_attributes(self):
-        return {"memos": self._memos[:10]} if self._memos else None
+        if not self._memos:
+            return None
+        return {
+            "count": len(self._memos),
+            "memos": [
+                {
+                    "text": _memo_text(memo),
+                    "date": memo.get("date_created") or memo.get("date") or memo.get("created_at"),
+                }
+                for memo in self._memos[:10]
+            ],
+        }
+
+
+class PetLastVisitSensor(PetEntity, SensorEntity):
+    """Latest litter box visit for this pet, built from the notification feed.
+
+    State changes on every visit, which is what makes the visits show up in the
+    pet device's Activity tab.
+    """
+
+    _attr_name = "Last visit"
+    _attr_icon = "mdi:cat"
+
+    def __init__(self, coordinator, pet_id: int) -> None:
+        super().__init__(coordinator, pet_id)
+        self._attr_unique_id = f"pet_{pet_id}_last_visit"
+
+    @property
+    def _visits(self) -> list[dict]:
+        return self.coordinator.data.get("pet_visits", {}).get(self.pet_id, []) or []
+
+    @property
+    def native_value(self):
+        if not self._visits:
+            return None
+        visit = self._visits[0]
+        return visit.get("date_created") or visit.get("date_created_utc")
+
+    @property
+    def extra_state_attributes(self):
+        if not self._visits:
+            return None
+        return {
+            "recent": [
+                {
+                    "when": v.get("date_created") or v.get("date_created_utc"),
+                    "event": v.get("sub_title") or v.get("title"),
+                    "type": v.get("message_type_name"),
+                }
+                for v in self._visits[:10]
+            ]
+        }
 
 
 class PetIdSensor(PetEntity, SensorEntity):

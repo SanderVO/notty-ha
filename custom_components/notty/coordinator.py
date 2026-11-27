@@ -71,6 +71,7 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "devices": devices,
                 "by_kind": {LITTER: {}, WATER: {}, FEEDER: {}},
                 "pets": [],
+                "pet_visits": {},
                 "unread": 0,
                 "latest_message": None,
                 "firmware": {},
@@ -112,6 +113,20 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     data["daily"][udid] = []
 
             data["pets"] = await self.api.get_pets()
+            try:
+                messages = await self.api.get_messages(1, 30)
+            except NottyError:
+                messages = []
+            data["messages"] = messages
+            data["latest_message"] = messages[0] if messages else None
+            data["pet_visits"] = {
+                pet.get("pet_id"): [
+                    msg for msg in messages
+                    if pet.get("name")
+                    and str(pet["name"]).lower() in str(msg.get("sub_title", "")).lower()
+                ]
+                for pet in data["pets"]
+            }
             for pet in data["pets"]:
                 try:
                     data["memos"][pet["pet_id"]] = await self.api.get_pet_memos(pet["pet_id"])
@@ -119,8 +134,6 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     data["memos"][pet["pet_id"]] = []
             try:
                 data["unread"] = await self.api.get_unread_count()
-                messages = await self.api.get_messages()
-                data["latest_message"] = messages[0] if messages else None
             except NottyError:
                 pass
             return data
