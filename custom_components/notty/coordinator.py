@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 from typing import Any
 
@@ -27,6 +28,50 @@ def _zone(name: str) -> ZoneInfo:
         return ZoneInfo(name)
     except Exception:  # noqa: BLE001 - unknown zone names should not break polling
         return ZoneInfo("UTC")
+
+
+def _parse_utc(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return datetime.strptime(value.strip(), fmt).replace(tzinfo=dt_timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+DURATION_RE = re.compile(
+    r"spent\s+(?:(?P<minutes>\d+)\s*m)?\s*(?:(?P<seconds>\d+)\s*s)?", re.IGNORECASE
+)
+
+
+def _visit_seconds(message: dict) -> int:
+    match = DURATION_RE.search(str(message.get("sub_title", "")))
+    if not match:
+        return 0
+    return int(match.group("minutes") or 0) * 60 + int(match.group("seconds") or 0)
+
+
+def _is_litter_visit(message: dict) -> bool:
+    text = str(message.get("sub_title", "")).lower()
+    return "litter box" in text or message.get("message_type_name") == "Pet toileting"
+
+
+def _localise_messages(messages: list[dict]) -> None:
+    """Attach local_when to messages, using the explicit UTC field when present."""
+    for message in messages:
+        stamp = _parse_utc(message.get("date_created_utc"))
+        if stamp is None:
+            local = message.get("date_created")
+            try:
+                stamp = datetime.strptime(str(local), "%Y-%m-%d %H:%M:%S").replace(
+                    tzinfo=dt_util.now().tzinfo
+                )
+            except (TypeError, ValueError):
+                continue
+        message["local_when"] = dt_util.as_local(stamp).strftime("%Y-%m-%d %H:%M")
+        message["local_date"] = dt_util.as_local(stamp).strftime("%Y-%m-%d")
 
 
 def _normalise_events(state: dict, target_name: str, now: datetime) -> None:
@@ -72,6 +117,7 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "by_kind": {LITTER: {}, WATER: {}, FEEDER: {}},
                 "pets": [],
                 "pet_visits": {},
+                "pet_visit_counts": {},
                 "unread": 0,
                 "latest_message": None,
                 "firmware": {},
@@ -119,6 +165,7 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 messages = []
             data["messages"] = messages
             data["latest_message"] = messages[0] if messages else None
+            _localise_messages(messages)
             data["pet_visits"] = {
                 pet.get("pet_id"): [
                     msg for msg in messages
@@ -127,6 +174,33 @@ class NottyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ]
                 for pet in data["pets"]
             }
+            today = dt_util.now().date()
+            yesterday = today - timedelta(days=1)
+            for pet in data["pets"]:
+                pet_id = pet.get("pet_id")
+                visits = [m for m in data["pet_visits"].get(pet_id, []) if _is_litter_visit(m)]
+                if visits:
+                    def total(day: str) -> tuple[int, int]:
+                        rows = [m for m in visits if m.get("local_date") == day]
+                        return len(rows), sum(_visit_seconds(m) for m in rows)
+
+                    today_visits, today_seconds = total(today.isoformat())
+                    yesterday_visits, yesterday_seconds = total(yesterday.isoformat())
+                    data["pet_visit_counts"][pet_id] = {
+                        "today": today_visits,
+                        "yesterday": yesterday_visits,
+                        "seconds_today": today_seconds,
+                        "seconds_yesterday": yesterday_seconds,
+                        "source": "messages",
+                    }
+                else:
+                    # no notifications to count locally; fall back to the cloud,
+                    # which buckets by its own (Asia/Shanghai) day
+                    data["pet_visit_counts"][pet_id] = {
+                        "today": pet.get("today_wc_count"),
+                        "yesterday": pet.get("yesterday_wc_count"),
+                        "source": "cloud (server day)",
+                    }
             for pet in data["pets"]:
                 try:
                     data["memos"][pet["pet_id"]] = await self.api.get_pet_memos(pet["pet_id"])

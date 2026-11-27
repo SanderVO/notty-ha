@@ -118,6 +118,21 @@ chart_type: bar
 stat_types: [change]
 ```
 
+## Time zones
+
+The vendor's clock runs on **Asia/Shanghai**, so its "today" starts at 17:00
+Amsterdam time. Anything that must match *your* day is therefore calculated
+locally:
+
+- pet **Visits today / yesterday** and **Time in box today** are counted from
+  the notification timestamps (which carry real UTC)
+- event times are converted to your Home Assistant time zone
+
+Where a value can only come from the vendor's daily counters (for example
+*Cleanings today*, or when notifications are unavailable), the entity carries a
+`source` attribute saying so — `messages` means local day, `cloud (server day)`
+means it still follows the vendor's midnight.
+
 ## Troubleshooting
 
 **No email arrives.** Check spam, wait a minute and try again. Make sure the

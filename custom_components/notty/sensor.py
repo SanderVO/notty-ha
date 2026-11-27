@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -259,7 +258,23 @@ class PetSensor(PetEntity, SensorEntity):
 
     @property
     def native_value(self):
+        if self._field in ("today_wc_count", "yesterday_wc_count", "today_wc_duration"):
+            counts = self.coordinator.data.get("pet_visit_counts", {}).get(self.pet_id)
+            if counts:
+                key = {
+                    "today_wc_count": "today",
+                    "yesterday_wc_count": "yesterday",
+                    "today_wc_duration": "seconds_today",
+                }[self._field]
+                return counts.get(key)
         return self._pet.get(self._field)
+
+    @property
+    def extra_state_attributes(self):
+        if self._field not in ("today_wc_count", "yesterday_wc_count", "today_wc_duration"):
+            return None
+        counts = self.coordinator.data.get("pet_visit_counts", {}).get(self.pet_id)
+        return {"source": counts.get("source")} if counts else None
 
 
 def _memo_text(memo: dict) -> str | None:
@@ -331,7 +346,7 @@ class PetLastVisitSensor(PetEntity, SensorEntity):
         if not self._visits:
             return None
         visit = self._visits[0]
-        return visit.get("date_created") or visit.get("date_created_utc")
+        return visit.get("local_when") or visit.get("date_created")
 
     @property
     def extra_state_attributes(self):
@@ -340,7 +355,7 @@ class PetLastVisitSensor(PetEntity, SensorEntity):
         return {
             "recent": [
                 {
-                    "when": v.get("date_created") or v.get("date_created_utc"),
+                    "when": v.get("local_when") or v.get("date_created"),
                     "event": v.get("sub_title") or v.get("title"),
                     "type": v.get("message_type_name"),
                 }
@@ -391,7 +406,9 @@ class DailyEventsSensor(NottyDeviceEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return {"daily": self._series} if self._series else None
+        if not self._series:
+            return None
+        return {"daily": self._series, "bucket_timezone": COORDINATOR_SERVER_TZ}
 
 
 class DeviceIdSensor(NottyDeviceEntity, SensorEntity):
