@@ -6,6 +6,17 @@ in the form `## [x.y.z] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-11-27
+
+### Fixed
+
+- Pet "Visits today" and "Time in box today" are now counted for your own day
+  instead of the vendor's day, which starts at 17:00 CET and could leave the
+  counter at 0 all evening
+- Pet "Last visit" timestamps are shown in your local time zone
+- Entities derived from the vendor's daily counters now state their source, so
+  it is clear when a value still follows the vendor's midnight
+
 ## [1.0.3] - 2026-11-27
 
 ### Added
