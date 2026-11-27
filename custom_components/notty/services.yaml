@@ -1,0 +1,208 @@
+add_pet:
+  name: Add pet
+  description: Create a pet profile. New pets appear as devices within a minute.
+  fields:
+    name:
+      required: true
+      selector: {text: {}}
+    sex:
+      default: male
+      selector:
+        select:
+          options: [male, female]
+    breed:
+      description: Breed name from the app (dropdown is filled from the vendor list).
+      selector: {text: {}}
+    breed_id:
+      description: Numeric id, use only if the breed dropdown is unavailable.
+      selector: {number: {min: 1, mode: box}}
+    birthday:
+      example: "2021-11-04"
+      selector: {text: {}}
+    weight:
+      selector: {number: {min: 0, max: 30, step: 0.1, unit_of_measurement: kg, mode: box}}
+    is_default:
+      selector: {boolean: {}}
+
+update_pet:
+  name: Update pet
+  description: Update an existing pet profile.
+  fields:
+    pet_id:
+      required: true
+      selector: {number: {mode: box}}
+    name:
+      selector: {text: {}}
+    sex:
+      selector:
+        select:
+          options: [male, female]
+    breed:
+      selector: {text: {}}
+    breed_id:
+      selector: {number: {min: 1, mode: box}}
+    birthday:
+      example: "2021-11-04"
+      selector: {text: {}}
+    weight:
+      selector: {number: {min: 0, max: 30, step: 0.1, unit_of_measurement: kg, mode: box}}
+    is_default:
+      selector: {boolean: {}}
+
+delete_pet:
+  name: Delete pet
+  description: Permanently delete a pet profile. There is no undo.
+  fields:
+    pet_id:
+      required: true
+      selector: {number: {mode: box}}
+
+associate_pet:
+  name: Associate pet with device
+  description: Link a pet to a litter box or feeder. Give pet_id or pet_name.
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    pet_id:
+      selector: {number: {mode: box}}
+    pet_name:
+      selector: {text: {}}
+
+set_mode:
+  name: Set cleaning mode
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    mode:
+      required: true
+      selector: {number: {min: 0, max: 5, mode: box}}
+
+one_key:
+  name: One-key action (sterilize)
+  description: Triggers the UV/ozone cycle. This is not the cleaning cycle.
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    action:
+      required: true
+      selector: {number: {min: 0, max: 10, mode: box}}
+
+reset_weight:
+  name: Reset device weight
+  description: Re-zero the litter box weight sensor.
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+
+set_default_pet:
+  name: Set default pet
+  fields:
+    pet_id:
+      required: true
+      selector: {number: {mode: box}}
+
+feed:
+  name: Feed
+  description: Dispense portions now.
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    portions:
+      required: true
+      selector: {number: {min: 1, max: 20, mode: box}}
+
+set_water_mode:
+  name: Set fountain mode
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    mode:
+      required: true
+      selector: {number: {min: 0, max: 5, mode: box}}
+
+sterilize:
+  name: Sterilize fountain
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+
+set_uvc:
+  name: Toggle UV sterilisation
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    enabled:
+      required: true
+      selector: {boolean: {}}
+
+set_lock:
+  name: Toggle feeder panel lock
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    enabled:
+      required: true
+      selector: {boolean: {}}
+
+add_plan:
+  name: Add schedule entry
+  fields:
+    kind:
+      required: true
+      selector:
+        select:
+          options: [feeder, litter_box]
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    time:
+      required: true
+      example: "08:00"
+      selector: {text: {}}
+    quantity:
+      required: true
+      selector: {number: {min: 1, max: 20, mode: box}}
+
+delete_plan:
+  name: Delete schedule entry
+  fields:
+    kind:
+      required: true
+      selector:
+        select:
+          options: [feeder, litter_box]
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    plan_id:
+      required: true
+      selector: {number: {mode: box}}
+
+set_alias:
+  name: Rename device
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+    alias:
+      required: true
+      selector: {text: {}}
+
+check_firmware:
+  name: Check for firmware update
+  fields:
+    user_device_id:
+      required: true
+      selector: {number: {mode: box}}
+
+clear_messages:
+  name: Clear all messages

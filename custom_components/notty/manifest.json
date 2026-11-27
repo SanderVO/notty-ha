@@ -1,0 +1,11 @@
+{
+  "domain": "notty",
+  "name": "Notty / Revo-loo",
+  "codeowners": ["@SanderVO"],
+  "config_flow": true,
+  "documentation": "https://github.com/SanderVO/notty-ha",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/SanderVO/notty-ha/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

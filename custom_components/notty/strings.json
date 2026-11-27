@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notty / Revo-loo",
+        "description": "Enter the email address of your NOTTY account. A verification code is sent automatically.",
+        "data": {
+          "email": "Email",
+          "region_code": "Region"
+        }
+      },
+      "code": {
+        "title": "Verification code",
+        "description": "A code was emailed to {email}. Paste it here \u2014 no need to open the app.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "token": {
+        "title": "Use an existing token",
+        "description": "Advanced: paste a session token copied from the app.",
+        "data": {
+          "token": "Token",
+          "region_code": "Region"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Session expired",
+        "description": "A new code was emailed to {email}. Paste it here to sign in again.",
+        "data": {
+          "code": "Code",
+          "region_code": "Region"
+        }
+      }
+    },
+    "error": {
+      "invalid_code": "The code was rejected. Request a fresh one in the app and try again.",
+      "invalid_token": "That token was not accepted.",
+      "cannot_connect": "Could not reach the Notty service.",
+      "cannot_send": "Could not send the email code. Check the address and try again."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Signed in again."
+    }
+  }
+}

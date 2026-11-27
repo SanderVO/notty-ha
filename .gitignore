@@ -1,0 +1,40 @@
+# --- Home Assistant / HACS (these DO get committed) ---------------------------
+#   custom_components/notty/**   the integration
+#   hacs.json                    HACS metadata
+#   README.md  LICENSE           docs
+#   .github/workflows/**         CI
+# Everything else below is local tooling and never belongs in the repo.
+
+# --- reverse-engineering / debugging tools (local only) ----------------------
+apk-scan.sh
+probe.py
+capture.py
+CAPTURE.md
+notty_api.py
+bridge.py
+extract_ios_token.sh
+requirements.txt
+
+# --- captured or downloaded artefacts ---------------------------------------
+*.apk
+*.xapk
+*.apks
+*.apkm
+apk-scan/
+captures/
+notty-container/
+credentials.json
+
+# --- OS / editor / python ----------------------------------------------------
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+*.swp
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
