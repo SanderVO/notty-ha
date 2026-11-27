@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.png" width="140" alt="Notty / Revo-loo">
+</p>
+
 # Notty / Revo-loo for Home Assistant
 
 Monitor and control your **Revo-loo One** (and other devices that use the NOTTY
