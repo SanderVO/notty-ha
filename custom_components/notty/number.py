@@ -72,8 +72,8 @@ class NottyLitterDays(NottyDeviceEntity, NumberEntity):
 class NottyBagCycle(NottyDeviceEntity, NumberEntity):
     _attr_name = "Waste bag cycle"
     _attr_icon = "mdi:delete-clock"
-    _attr_native_min_value = 1
-    _attr_native_max_value = 30
+    _attr_native_min_value = 2
+    _attr_native_max_value = 15
     _attr_native_step = 1
     _attr_native_unit_of_measurement = "d"
     _attr_mode = NumberMode.BOX

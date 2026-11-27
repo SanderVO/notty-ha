@@ -11,6 +11,9 @@ import aiohttp
 
 from .const import (
     API_BASE,
+    BAG_CYCLE_RANGE,
+    LITTER_CYCLE_RANGE,
+    ONE_KEY_ACTIONS,
     APP_USER_AGENT,
     APP_VERSION_NUMBER,
     CLIENT_ID,
@@ -19,6 +22,9 @@ from .const import (
     FEEDER,
     LITTER,
     LOGIN_DEVICE_ID,
+    REMINDER_DISABLE,
+    REMINDER_ENABLE,
+    REMINDER_UPDATE,
     WATER,
 )
 
@@ -216,9 +222,19 @@ class NottyApi:
         )
 
     # litter box
-    async def one_key(self, udid: int, action: int) -> Any:
-        """UV/sterilize action, not cleaning."""
-        return await self.device_action(LITTER, "one_key", udid, one_key=action)
+    async def one_key(self, udid: int, action: int | str) -> Any:
+        """Run a physical action: clean=1, empty=2, level=3."""
+        code = ONE_KEY_ACTIONS.get(action, action) if isinstance(action, str) else action
+        return await self.device_action(LITTER, "one_key", udid, one_key=code)
+
+    async def clean(self, udid: int) -> Any:
+        return await self.one_key(udid, "clean")
+
+    async def empty(self, udid: int) -> Any:
+        return await self.one_key(udid, "empty")
+
+    async def level_litter(self, udid: int) -> Any:
+        return await self.one_key(udid, "level")
 
     async def set_mode(self, udid: int, mode: int) -> Any:
         return await self.device_action(LITTER, "set_mode", udid, mode=mode)
@@ -237,13 +253,46 @@ class NottyApi:
         # verified: the field is `switch`
         return await self.device_action(LITTER, "set_key", udid, switch=int(enabled))
 
+    @staticmethod
+    def _check_cycle(days: int, bounds: tuple[int, int]) -> int:
+        low, high = bounds
+        if not isinstance(days, int) or not low <= days <= high:
+            raise NottyError(f"cycle_time must be {low}-{high} days")
+        return days
+
+    async def set_litter_reminder(self, udid: int, enabled: bool, days: int = 20) -> Any:
+        """Enable (action 1) or disable (action 2) the litter reminder."""
+        cycle = self._check_cycle(int(days), LITTER_CYCLE_RANGE)
+        return await self.device_action(
+            LITTER, "set_litter_remind", udid,
+            action=REMINDER_ENABLE if enabled else REMINDER_DISABLE, cycle_time=cycle,
+        )
+
+    async def set_bag_reminder(self, udid: int, enabled: bool, days: int = 7) -> Any:
+        cycle = self._check_cycle(int(days), BAG_CYCLE_RANGE)
+        return await self.device_action(
+            LITTER, "set_garbage_bag_remind", udid,
+            action=REMINDER_ENABLE if enabled else REMINDER_DISABLE, cycle_time=cycle,
+        )
+
     async def set_litter_cycle(self, udid: int, days: int) -> Any:
-        """Set the litter lifespan. Enables the reminder as a side effect (5-30 days)."""
-        return await self.device_action(LITTER, "set_litter_remind", udid, cycle_time=days)
+        """Change the litter lifespan (action 3 = update)."""
+        cycle = self._check_cycle(int(days), LITTER_CYCLE_RANGE)
+        return await self.device_action(
+            LITTER, "set_litter_remind", udid, action=REMINDER_UPDATE, cycle_time=cycle,
+        )
 
     async def set_bag_cycle(self, udid: int, days: int) -> Any:
-        """Set the waste-bag cycle. Enables the reminder as a side effect."""
-        return await self.device_action(LITTER, "set_garbage_bag_remind", udid, cycle_time=days)
+        cycle = self._check_cycle(int(days), BAG_CYCLE_RANGE)
+        return await self.device_action(
+            LITTER, "set_garbage_bag_remind", udid, action=REMINDER_UPDATE, cycle_time=cycle,
+        )
+
+    async def reset_litter_reminder(self, udid: int, days: int = 20) -> Any:
+        return await self.set_litter_cycle(udid, days)
+
+    async def reset_bag_reminder(self, udid: int, days: int = 7) -> Any:
+        return await self.set_bag_cycle(udid, days)
 
     async def reset_weight(self, udid: int) -> Any:
         return await self.device_action(LITTER, "reset_device_weight", udid)

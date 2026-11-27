@@ -14,6 +14,8 @@ from .entity import NottyDeviceEntity
 SWITCHES = (
     (LITTER, "dnd", "Do not disturb", "mdi:weather-night", "switch_dnd"),
     (LITTER, "key_lock", "Panel lock", "mdi:lock", "switch_key"),
+    (LITTER, "litter_remind", "Litter reminder", "mdi:bell", "open_litter_remind"),
+    (LITTER, "bag_remind", "Waste bag reminder", "mdi:delete-alert", "open_garbagebag_remind"),
     (FEEDER, "lock", "Panel lock", "mdi:lock", "lock"),
     (FEEDER, "desiccant_remind", "Desiccant reminder", "mdi:water-off", "open_filter_remind"),
     (WATER, "uvc", "UV sterilisation", "mdi:lightbulb-on", "uvc_switch"),
@@ -109,6 +111,14 @@ class NottySwitch(NottyDeviceEntity, SwitchEntity):
                 await api.set_dnd(udid, enabled, begin, end)
             elif self._key == "key_lock":
                 await api.set_key_lock(udid, enabled)
+            elif self._key == "litter_remind":
+                await api.set_litter_reminder(
+                    udid, enabled, int(dev.get("default_remaining_days") or 20)
+                )
+            elif self._key == "bag_remind":
+                await api.set_bag_reminder(
+                    udid, enabled, int(dev.get("garbage_bag_cycle_time") or 7)
+                )
         elif self.kind == FEEDER:
             if self._key == "lock":
                 await api.feeder_set_lock(udid, enabled)

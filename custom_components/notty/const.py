@@ -34,7 +34,17 @@ STATUS_LABELS = {
     4: "Cleaning",
 }
 
-LITTER_MODES = {1: "Auto", 2: "Manual", 3: "Scheduled"}
+LITTER_MODES = {1: "Auto", 2: "Scheduled", 3: "Soft stool"}
+
+# one_key action codes, traced through the app and validated live
+ONE_KEY_ACTIONS = {"clean": 1, "empty": 2, "level": 3}
+
+# reminder operations
+REMINDER_ENABLE = 1
+REMINDER_DISABLE = 2
+REMINDER_UPDATE = 3
+LITTER_CYCLE_RANGE = (5, 30)
+BAG_CYCLE_RANGE = (2, 15)
 
 # product type -> API resource
 DEVICE_KINDS = {
