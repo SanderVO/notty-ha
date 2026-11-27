@@ -15,11 +15,13 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, FEEDER, LITTER, LITTER_MODES, NAME, STATUS_LABELS, WATER
-from .coordinator import NottyCoordinator
+from .coordinator import SERVER_TIME_ZONE as COORDINATOR_SERVER_TZ
+from .coordinator import NottyCoordinator, _zone
 from .entity import NottyDeviceEntity, PetEntity
 
 
@@ -83,7 +85,7 @@ LITTER_SENSORS: tuple[DeviceSensorDescription, ...] = (
     DeviceSensorDescription(
         key="last_event_time", name="Last event time", icon="mdi:clock-outline",
         value_fn=lambda d: " ".join(
-            filter(None, (_last_event(d).get("date"), _last_event(d).get("time")))
+            filter(None, (_last_event(d).get("local_date"), _last_event(d).get("local_time")))
         ) or None,
     ),
     DeviceSensorDescription(
@@ -231,7 +233,13 @@ class DeviceSensor(NottyDeviceEntity, SensorEntity):
         if self.entity_description.key != "last_event":
             return None
         events = (self._device.get("events") or [])[:10]
-        return {"recent_events": events} if events else None
+        if not events:
+            return None
+        return {
+            "recent_events": events,
+            "raw_time": f"{events[0].get('raw_date')} {events[0].get('raw_time')}".strip(),
+            "converted_from": events[0].get("time_converted_from"),
+        }
 
 
 class PetSensor(PetEntity, SensorEntity):
@@ -306,10 +314,11 @@ class DailyEventsSensor(NottyDeviceEntity, SensorEntity):
 
     @property
     def native_value(self):
-        today = date.today()
+        # Buckets are server days (Asia/Shanghai), so look up "now" in that zone.
+        now = dt_util.now(_zone(COORDINATOR_SERVER_TZ))
         for row in self._series:
             if (row.get("year"), row.get("month"), row.get("day")) == (
-                today.year, today.month, today.day
+                now.year, now.month, now.day
             ):
                 return row.get("count")
         return 0

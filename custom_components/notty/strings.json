@@ -11,14 +11,14 @@
       },
       "code": {
         "title": "Verification code",
-        "description": "A code was emailed to {email}. Paste it here \u2014 no need to open the app.",
+        "description": "We emailed a six-digit code to {email}. Enter it below.",
         "data": {
           "code": "Code"
         }
       },
       "token": {
         "title": "Use an existing token",
-        "description": "Advanced: paste a session token copied from the app.",
+        "description": "Advanced: paste a session token instead of signing in with a code.",
         "data": {
           "token": "Token",
           "region_code": "Region"
@@ -26,7 +26,7 @@
       },
       "reauth_confirm": {
         "title": "Session expired",
-        "description": "A new code was emailed to {email}. Paste it here to sign in again.",
+        "description": "A new code was just emailed to {email}. Enter it below.",
         "data": {
           "code": "Code",
           "region_code": "Region"
@@ -34,7 +34,7 @@
       }
     },
     "error": {
-      "invalid_code": "The code was rejected. Request a fresh one in the app and try again.",
+      "invalid_code": "That code was rejected. Go back and request a new one.",
       "invalid_token": "That token was not accepted.",
       "cannot_connect": "Could not reach the Notty service.",
       "cannot_send": "Could not send the email code. Check the address and try again."
